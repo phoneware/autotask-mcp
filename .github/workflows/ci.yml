@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubicloud-standard-2
+    runs-on: nscloud-ubuntu-24.04-amd64-4x8
     strategy:
       fail-fast: false
       matrix:
