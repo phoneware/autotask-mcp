@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   release:
-    runs-on: ubicloud-standard-2
+    runs-on: nscloud-ubuntu-24.04-amd64-4x8
     permissions:
       contents: write # required to create the GitHub Release
     steps:
