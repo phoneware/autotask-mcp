@@ -99,7 +99,9 @@ describe('isAllowedRedirectUri', () => {
       'https://claude.ai/api/mcp/auth_callback',
       'https://chatgpt.com/connector_platform_oauth_redirect',
     ]);
-    expect(isAllowedRedirectUri('https://chatgpt.com/connector_platform_oauth_redirect')).toBe(true);
+    expect(isAllowedRedirectUri('https://chatgpt.com/connector_platform_oauth_redirect')).toBe(
+      true,
+    );
     expect(isAllowedRedirectUri('https://chatgpt.com/connector/oauth/example')).toBe(false);
     expect(
       isAllowedRedirectUri('https://chatgpt.com.evil.example/connector_platform_oauth_redirect'),
