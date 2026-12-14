@@ -215,6 +215,7 @@ async function finishSignIn(instance: Instance, session: SignInCookie): Promise<
 async function signInCode(begin: Instance, finish: Instance): Promise<string> {
   const session = await beginSignIn(begin);
   const redirect = await finishSignIn(finish, session);
+  expect(redirect.searchParams.get('iss')).toBe(new URL(PUBLIC_BASE).href);
   return redirect.searchParams.get('code') ?? '';
 }
 

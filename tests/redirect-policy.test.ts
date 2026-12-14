@@ -94,8 +94,16 @@ describe('isAllowedRedirectUri', () => {
     expect(isAllowedRedirectUri('http://localhost:3118/callback', custom)).toBe(true);
   });
 
-  it('has a default that is exactly the hosted connector, nothing wider', () => {
-    expect(DEFAULT_REDIRECT_ALLOWLIST).toEqual(['https://claude.ai/api/mcp/auth_callback']);
+  it('allows only the named hosted connector callbacks', () => {
+    expect(DEFAULT_REDIRECT_ALLOWLIST).toEqual([
+      'https://claude.ai/api/mcp/auth_callback',
+      'https://chatgpt.com/connector_platform_oauth_redirect',
+    ]);
+    expect(isAllowedRedirectUri('https://chatgpt.com/connector_platform_oauth_redirect')).toBe(true);
+    expect(isAllowedRedirectUri('https://chatgpt.com/connector/oauth/example')).toBe(false);
+    expect(
+      isAllowedRedirectUri('https://chatgpt.com.evil.example/connector_platform_oauth_redirect'),
+    ).toBe(false);
   });
 });
 
