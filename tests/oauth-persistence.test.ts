@@ -160,6 +160,21 @@ afterAll(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
+describe('authorization issuer identification', () => {
+  it('advertises the issuer and returns it on authorization errors', async () => {
+    const metadata = await (await fetch(`${base}/.well-known/oauth-authorization-server`)).json();
+    expect(metadata.issuer).toBe('https://mcp.example.com/');
+    expect(metadata.authorization_response_iss_parameter_supported).toBe(true);
+    const url = new URL(authorizeUrl(knownClientId));
+    url.searchParams.delete('code_challenge');
+    const response = await fetch(url, { redirect: 'manual' });
+    expect(response.status).toBe(302);
+    const location = new URL(response.headers.get('location')!);
+    expect(location.searchParams.get('error')).toBe('invalid_request');
+    expect(location.searchParams.get('iss')).toBe(metadata.issuer);
+  });
+});
+
 describe('/authorize with an unknown client', () => {
   // Clients do not re-register when told invalid_client; Claude Code re-sends
   // the same cached id and fails again. Since /register is open anyway, the id
@@ -262,6 +277,9 @@ describe('/register redirect policy', () => {
   it('accepts the callbacks real clients use', async () => {
     expect((await register([REDIRECT])).status).toBe(201);
     expect((await register(['http://127.0.0.1:51000/callback'])).status).toBe(201);
+    expect((await register(['https://chatgpt.com/connector_platform_oauth_redirect'])).status).toBe(
+      201,
+    );
   });
 
   it('refuses a registration that would send codes off-machine', async () => {

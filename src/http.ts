@@ -320,6 +320,28 @@ export function createApp(opts: AppOptions): Express {
   // /register (DCR, which claude.ai relies on) and /revoke.
   if (opts.googleProvider && opts.baseUrl) {
     const mcpUrl = new URL('/mcp', opts.baseUrl);
+    const issuer = opts.baseUrl.href;
+    // The SDK redirects validated authorization errors itself; tag those and
+    // the callback's successful authorization response with the same issuer.
+    const tagIssuer = (_req: Request, res: Response, next: NextFunction): void => {
+      const redirect = res.redirect.bind(res);
+      res.redirect = ((statusOrUrl: number | string, maybeUrl?: string) => {
+        const status = typeof statusOrUrl === 'number' ? statusOrUrl : 302;
+        const target = typeof statusOrUrl === 'string' ? statusOrUrl : maybeUrl!;
+        let location = target;
+        try {
+          const url = new URL(target);
+          if (url.searchParams.has('code') || url.searchParams.has('error')) {
+            url.searchParams.set('iss', issuer);
+            location = url.href;
+          }
+        } catch {
+          // Relative redirects are not OAuth authorization responses.
+        }
+        redirect(status, location);
+      }) as typeof res.redirect;
+      next();
+    };
 
     // Registration is open, so where the code is delivered is the boundary that
     // matters. Enforce it on the way in rather than trusting what a client
@@ -366,13 +388,15 @@ export function createApp(opts: AppOptions): Express {
       next();
     });
 
+    app.use('/authorize', tagIssuer);
     app.all('/authorize', (req: Request, res: Response, next: NextFunction) => {
       void resolveClient(req, res, next, opts);
     });
 
     app.get('/.well-known/oauth-authorization-server', (_req: Request, res: Response) => {
       res.json({
-        issuer: opts.baseUrl!.href,
+        issuer,
+        authorization_response_iss_parameter_supported: true,
         authorization_endpoint: new URL('/authorize', opts.baseUrl).href,
         token_endpoint: new URL('/token', opts.baseUrl).href,
         registration_endpoint: new URL('/register', opts.baseUrl).href,
@@ -402,13 +426,13 @@ export function createApp(opts: AppOptions): Express {
     app.get('/.well-known/oauth-protected-resource', (_req: Request, res: Response) => {
       res.json({
         resource: mcpUrl.href,
-        authorization_servers: [opts.baseUrl!.href],
+        authorization_servers: [issuer],
         scopes_supported: ['openid', 'email'],
         resource_name: 'Autotask MCP',
       });
     });
 
-    app.get('/callback', opts.googleProvider.handleCallback);
+    app.get('/callback', tagIssuer, opts.googleProvider.handleCallback);
   }
 
   const authenticate = makeAuthMiddleware(opts);

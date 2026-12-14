@@ -19,13 +19,14 @@
  *   - loopback on any port, which is the native-app pattern in RFC 8252 and
  *     what Claude Code uses (the port is chosen per attempt, so it cannot be
  *     pinned)
- *   - the hosted claude.ai connector callback
+ *   - the hosted Claude and ChatGPT connector callbacks
  * Anything else has to be named explicitly in AUTOTASK_OAUTH_REDIRECT_ALLOWLIST.
  */
 
 /** Redirect targets permitted in addition to loopback, unless overridden. */
 export const DEFAULT_REDIRECT_ALLOWLIST: readonly string[] = [
   'https://claude.ai/api/mcp/auth_callback',
+  'https://chatgpt.com/connector_platform_oauth_redirect',
 ];
 
 function loopback(hostname: string): boolean {
